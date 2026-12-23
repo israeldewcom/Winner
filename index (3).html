@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070d1c">
+<title>NairaPay Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070d1c;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);--text:#eaf0ff;--mut:#93a0bd;--acc:#10d98a;--amb:#ffb547;--red:#ff6470;--blue:#64a5ff;--solid:#0f1830}
+[data-theme=light]{--bg:#f3f6fb;--card:#fff;--line:#dce3ef;--text:#0d1730;--mut:#5b6780;--acc:#04945c;--amb:#a96800;--red:#c92a3c;--blue:#1d63d8;--solid:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:15px/1.5 'DM Sans',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;background-image:radial-gradient(700px 400px at 90% -10%,rgba(16,217,138,.13),transparent),radial-gradient(600px 500px at -10% 40%,rgba(100,165,255,.1),transparent);background-attachment:fixed}
+h1,h2,h3,.brand{font-family:Syne,system-ui,sans-serif;line-height:1.2}
+h1{font-size:23px;margin-bottom:4px}h2{font-size:17px;margin:20px 0 10px}h3{font-size:15px;margin-bottom:8px}
+a{color:var(--blue);text-decoration:none}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12.5px;word-break:break-all}
+.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;backdrop-filter:blur(14px);overflow-wrap:anywhere;min-width:0}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.grid .card{margin:0}
+.big{font:700 21px Syne,sans-serif;word-break:break-word}
+input,select,textarea{width:100%;background:var(--solid);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;margin:4px 0 12px}
+input[type=checkbox]{width:auto;margin-right:8px}
+label{font-size:13px;color:var(--mut)}
+button,.btn{font:700 14px 'DM Sans',sans-serif;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:12px;padding:10px 14px;cursor:pointer;display:inline-block}
+.primary{background:var(--acc);border-color:var(--acc);color:#04150e}.danger{color:var(--red)}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between;flex-wrap:nowrap;align-items:flex-start}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0 14px;padding-bottom:4px}
+.tabs a{white-space:nowrap;padding:7px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mut);font-size:13px}
+.tabs a.on{background:var(--acc);color:#04150e;border-color:var(--acc);font-weight:700}
+.badge{font:700 11px 'DM Sans';text-transform:uppercase;padding:3px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap;color:var(--mut)}
+.paid,.confirmed,.verified,.ok{color:var(--acc)}.pending,.awaiting,.underpaid,.unmatched{color:var(--amb)}.rejected,.reorged,.expired,.cancelled,.bad{color:var(--red)}.overpaid{color:var(--blue)}
+.item{display:block;color:var(--text)}
+header{position:sticky;top:0;z-index:5;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;backdrop-filter:blur(16px);border-bottom:1px solid var(--line)}
+main{padding:16px 16px 100px;max-width:960px;margin:0 auto}
+.brand{font-weight:800;font-size:18px}.brand b{color:var(--acc)}
+.side{display:none}
+.bottom{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:var(--solid);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+.bottom a{text-align:center;padding:8px 2px;color:var(--mut);font-size:11px}.bottom a span{display:block;font-size:19px}.bottom a.on{color:var(--acc)}
+.menu a{display:block;padding:14px;border-bottom:1px solid var(--line);color:var(--text)}
+.chat{display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.msg{max-width:88%;padding:11px 14px;border-radius:16px;white-space:pre-wrap;word-break:break-word;background:var(--card);border:1px solid var(--line)}
+.msg.me{align-self:flex-end;background:var(--acc);color:#04150e}
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px}.bars div{flex:1;text-align:center;font-size:10px;color:var(--mut)}.bars i{display:block;background:var(--acc);border-radius:6px 6px 0 0;min-height:2px}
+#toast{position:fixed;left:16px;right:16px;bottom:80px;z-index:9;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+#toast div{background:var(--solid);border:1px solid var(--acc);border-radius:12px;padding:10px 16px;box-shadow:0 8px 30px #0006;max-width:420px}
+#offline{display:none;background:var(--amb);color:#1a1000;text-align:center;padding:6px;font-weight:700}
+#qr{background:#fff;padding:10px;width:200px;height:200px;border-radius:12px;margin:10px auto}
+#qr img,#qr canvas{width:180px!important;height:180px!important}
+.check{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.auth{max-width:420px;margin:30px auto;padding:16px}
+@media(min-width:820px){
+ .bottom{display:none}
+ .side{display:block;position:fixed;top:0;bottom:0;left:0;width:200px;border-right:1px solid var(--line);padding:18px 10px;overflow:auto}
+ .side a{display:block;padding:9px 12px;border-radius:10px;color:var(--mut)}.side a.on{background:var(--card);color:var(--acc)}
+ .shell{margin-left:200px}.grid.stats{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="offline">Offline: records are read-only and may be stale. Nothing can be verified.</div>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+'use strict';
+/* ============ CONFIG ============ */
+const NETS={
+ base:{name:'Base Sepolia',chainId:84532,explorer:'https://sepolia.basescan.org',rpcs:['https://sepolia.base.org','https://base-sepolia-rpc.publicnode.com']},
+ eth:{name:'Ethereum Sepolia',chainId:11155111,explorer:'https://sepolia.etherscan.io',rpcs:['https://ethereum-sepolia-rpc.publicnode.com','https://sepolia.drpc.org']},
+ arb:{name:'Arbitrum Sepolia',chainId:421614,explorer:'https://sepolia.arbiscan.io',rpcs:['https://sepolia-rollup.arbitrum.io/rpc','https://arbitrum-sepolia-rpc.publicnode.com']}
+};
+const DEFAULT_TOKENS=[
+ {id:'base-usdc',net:'base',symbol:'USDC',address:'0x036CbD53842c5426634e7929541eC2318f3dCF7e',decimals:6},
+ {id:'eth-usdc',net:'eth',symbol:'USDC',address:'0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238',decimals:6},
+ {id:'arb-usdc',net:'arb',symbol:'USDC',address:'0x75faf114eafb1BDbe2F0316DF893fd58CE46AA4d',decimals:6}
+];
+const TRANSFER='0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef';
+const GRACE=7*864e5;
+
+/* ============ UTILITIES ============ */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const low=a=>String(a||'').toLowerCase();
+const isAddr=a=>/^0x[0-9a-fA-F]{40}$/.test(a);
+const short=a=>a?a.slice(0,8)+'…'+a.slice(-6):'';
+const dt=t=>t?new Date(t).toLocaleString('en-NG',{dateStyle:'medium',timeStyle:'short'}):'—';
+const mem={};
+const store={
+ get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}},
+ set(k,v){mem[k]=v;try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Storage unavailable: data will be lost on reload')}},
+ del(k){delete mem[k];try{localStorage.removeItem(k)}catch(e){}}
+};
+function toast(m){const d=document.createElement('div');d.textContent=m;$('#toast').append(d);setTimeout(()=>d.remove(),4200)}
+/* Money is integer only: naira in kobo, tokens in base units (BigInt) */
+function parseKobo(s){const m=String(s).replace(/[,₦\s]/g,'').match(/^(\d{1,12})(?:\.(\d{1,2}))?([km])?$/i);if(!m)return null;
+ let k=BigInt(m[1])*100n+BigInt((m[2]||'').padEnd(2,'0'));if(m[3])k*=m[3].toLowerCase()==='k'?1000n:1000000n;return k>0n&&k<10n**15n?Number(k):null}
+const ngn=k=>'₦'+(k/100).toLocaleString('en-NG',{minimumFractionDigits:2,maximumFractionDigits:2});
+function units(v,dec){v=BigInt(v||0);const b=10n**BigInt(dec),f=(v%b).toString().padStart(dec,'0').replace(/0+$/,'');return (v/b).toString()+(f?'.'+f:'')}
+
+/* ============ CRYPTO ============ */
+const enc=new TextEncoder();
+const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+async function sha(s){return hex(await crypto.subtle.digest('SHA-256',enc.encode(s)))}
+const B32='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const newSecret=()=>[...crypto.getRandomValues(new Uint8Array(32))].map(x=>B32[x%32]).join('');
+/* ============ STATE ============ */
+let user=null,db=null,scanning=false,draftQuote=null;
+const blank=()=>({business:{name:'',addresses:{},pool:[],expiry:60},customers:[],invoices:[],txs:[],checks:[],notes:[],audit:[],actions:[],chat:[],pending:null,cursors:{},jobs:[],errors:[],tokens:[...DEFAULT_TOKENS],
+ rates:{},settings:{confirmations:12,manualRate:'',webhook:'',browserNotify:false},rules:{reminder:true,underpaid:true,unmatched:true,monitor:true},seq:0,csq:0});
+const save=()=>user&&store.set('npa:data:'+user.id,db);
+let auditQ=Promise.resolve();
+function audit(action,detail){const d=db;auditQ=auditQ.then(async()=>{const prev=d.audit.at(-1)?.hash||'genesis',at=Date.now();
+ d.audit.push({at,action,detail,prev,hash:await sha(prev+at+action+detail)});if(d===db)save()}).catch(()=>{})}
+async function auditValid(){await auditQ;let prev='genesis';for(const a of db.audit){if(a.prev!==prev||a.hash!==await sha(prev+a.at+a.action+a.detail))return false;prev=a.hash}return true}
+function notify(title,body,invoiceId){db.notes.unshift({id:uid(),at:Date.now(),title,body,invoiceId,read:false});db.notes=db.notes.slice(0,200);toast(title+': '+body);
+ if(db.settings.browserNotify&&window.Notification?.permission==='granted')try{new Notification(title,{body})}catch(e){}
+ if(db.settings.webhook)fetch(db.settings.webhook,{method:'POST',mode:'no-cors',body:JSON.stringify({title,body,invoiceId,at:Date.now()})}).catch(e=>logError('webhook',e.message));
+ save()}
+function logError(job,msg){db.errors.unshift({at:Date.now(),job,msg});db.errors=db.errors.slice(0,50)}
+
+/* ============ BLOCKCHAIN ADAPTER ============ */
+async function fetchT(url,opt={},ms=12000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{...opt,signal:c.signal})}finally{clearTimeout(t)}}
+const chainOk={};
+async function rpcAt(url,method,params){const r=await fetchT(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+ const j=await r.json();if(j.error)throw new Error(j.error.message);return j.result}
+async function rpc(net,method,params=[]){if(!navigator.onLine)throw new Error('You are offline');let err;
+ for(const url of NETS[net].rpcs){try{
+   if(!chainOk[url]){const id=parseInt(await rpcAt(url,'eth_chainId',[]),16);if(id!==NETS[net].chainId)throw new Error('Wrong chain ID from RPC');chainOk[url]=true}
+   return await rpcAt(url,method,params)}catch(e){err=e}}
+ throw new Error(NETS[net].name+' RPC unavailable: '+err.message)}
+const head=async net=>parseInt(await rpc(net,'eth_blockNumber'),16);
+const toHex=n=>'0x'+n.toString(16);
+const topicAddr=a=>'0x'+'0'.repeat(24)+low(a).slice(2);
+const blockTimes={};
+async function blockTime(net,n){const k=net+n;if(!blockTimes[k]){const b=await rpc(net,'eth_getBlockByNumber',[toHex(n),false]);if(!b)throw new Error('Block not available yet');blockTimes[k]=parseInt(b.timestamp,16)*1000}return blockTimes[k]}
+
+/* ============ RATE ENGINE ============ */
+async function getRate(symbol){
+ const manual=parseKobo(db.settings.manualRate||'');
+ if(manual)return{kobo:manual,source:'Manual rate set by seller',at:Date.now()};
+ const id=symbol==='USDT'?'tether':'usd-coin',c=db.rates[symbol];
+ if(c&&Date.now()-c.at<60000)return c;
+ let j;try{const r=await fetchT(`https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=ngn`);if(!r.ok)throw new Error('HTTP '+r.status);j=await r.json()}
+ catch(e){throw new Error('Live rate unavailable ('+e.message+'). Set a manual rate in Settings.')}
+ const v=j?.[id]?.ngn;if(!(v>0))throw new Error('Provider returned no NGN rate. Set a manual rate in Settings.');
+ const q={kobo:Math.round(v*100),source:'CoinGecko',at:Date.now()};db.rates[symbol]=q;save();return q}
+
+/* ============ INVOICE + PAYMENT ENGINE ============ */
+const tokenOf=id=>db.tokens.find(t=>t.id===id);
+const custOf=id=>db.customers.find(c=>c.id===id)||{name:'Unknown'};
+const invOf=key=>db.invoices.find(i=>i.id===key||low(i.ref)===low(key));
+const paidUnits=(i,status='confirmed')=>db.txs.filter(t=>t.invoiceId===i.id&&t.status===status).reduce((a,t)=>a+BigInt(t.value),0n);
+function upsertCustomer(name,contact=''){name=name.trim();let c=db.customers.find(x=>low(x.name)===low(name));
+ if(!c){c={id:uid(),name,contact,at:Date.now()};db.customers.push(c)}else if(contact)c.contact=contact;return c}
+let creating=false;
+async function createInvoice({name,contact='',desc='',amount,tokenId,expiry,note=''}){
+ if(creating)throw new Error('An invoice is already being created');creating=true;
+ try{
+  const token=tokenOf(tokenId||db.tokens[0].id),kobo=typeof amount==='number'?amount:parseKobo(amount);
+  if(!name?.trim())throw new Error('Customer name is required');
+  if(!kobo)throw new Error('Enter a valid naira amount');
+  const def=db.business.addresses[token.net];
+  const free=db.business.pool.find(a=>!db.invoices.some(i=>low(i.address)===low(a))&&low(a)!==low(def));
+  const address=free||def;
+  if(!address)throw new Error('Add your '+NETS[token.net].name+' receiving address in Settings first');
+  const rate=await getRate(token.symbol),startBlock=await head(token.net);
+  const rk=BigInt(rate.kobo),scale=10n**BigInt(token.decimals);
+  let value=(BigInt(kobo)*scale+rk-1n)/rk;
+  if(!free){ /* shared address: a unique amount tag identifies the invoice */
+   const step=10n**BigInt(Math.max(token.decimals-3,0));const base=((value+step-1n)/step)*step;
+   const used=new Set(db.invoices.filter(i=>low(i.address)===low(address)&&i.tokenId===token.id).map(i=>i.units));
+   let tag=1n;while(used.has(String(base+tag)))tag++;value=base+tag}
+  const c=upsertCustomer(name,contact),mins=Number(expiry)||db.business.expiry;
+  const inv={id:uid(),ref:'INV-'+String(++db.seq).padStart(3,'0'),customerId:c.id,desc,note,kobo,tokenId:token.id,net:token.net,address,dedicated:!!free,
+   units:String(value),rateKobo:rate.kobo,rateSource:rate.source,rateAt:rate.at,startBlock,createdAt:Date.now(),expiresAt:Date.now()+mins*60000,status:'awaiting',events:[]};
+  inv.events=[{at:Date.now(),text:`Created. Quote locked at ${ngn(rate.kobo)}/${token.symbol} (${rate.source})`}];
+  db.invoices.unshift(inv);audit('invoice.create',inv.ref);save();return inv
+ }finally{creating=false}
+}
+function cancelInvoice(i){if(i.status!=='awaiting'&&i.status!=='expired')throw new Error(i.ref+' has payment activity and cannot be cancelled');
+ i.status='cancelled';i.events.push({at:Date.now(),text:'Cancelled by seller'});audit('invoice.cancel',i.ref);save()}
+function payText(i){const t=tokenOf(i.tokenId);return `${db.business.name||user.name} – ${i.ref}\n${custOf(i.customerId).name}: ${ngn(i.kobo)}\nSend exactly ${units(i.units,t.decimals)} ${t.symbol} on ${NETS[i.net].name} (TESTNET)\nTo: ${i.address}\nToken contract: ${t.address}\nPay before: ${dt(i.expiresAt)}\nA screenshot is not proof of payment.`}
+
+/* ============ VERIFICATION + RECONCILIATION ============ */
+const txKey=(net,hash,li)=>net+':'+low(hash)+':'+li;
+function autoMatch(tx){
+ const c=db.invoices.filter(i=>i.status!=='cancelled'&&i.net===tx.net&&i.tokenId===tx.tokenId&&low(i.address)===low(tx.to)&&tx.block>i.startBlock);
+ const onTime=c.filter(i=>tx.time<=i.expiresAt);
+ let m=onTime.find(i=>i.units===tx.value&&paidUnits(i)+paidUnits(i,'pending')<BigInt(i.units));
+ if(!m&&c.length===1&&c[0].dedicated&&onTime.length===1)m=c[0];
+ if(m){tx.invoiceId=m.id;m.events.push({at:Date.now(),text:`Transfer detected: ${units(tx.value,tokenOf(m.tokenId).decimals)} ${tx.symbol}`})}
+ else{tx.note=c.some(i=>tx.time>i.expiresAt&&(i.dedicated||i.units===tx.value))?'Late payment: arrived after invoice expiry':'No safe automatic match. Review and assign.';
+  if(db.rules.unmatched)notify('Unmatched transfer',units(tx.value,tokenOf(tx.tokenId).decimals)+' '+tx.symbol+' needs review')}
+}
+async function addTransfer(net,token,log){
+ const id=txKey(net,log.transactionHash,parseInt(log.logIndex,16)),block=parseInt(log.blockNumber,16);
+ let tx=db.txs.find(t=>t.id===id);
+ if(tx){if(tx.status==='reorged'){tx.status='pending';tx.block=block;tx.blockHash=log.blockHash}return tx}
+ const time=await blockTime(net,block);
+ if(db.txs.some(t=>t.id===id))return;
+ tx={id,net,hash:log.transactionHash,logIndex:parseInt(log.logIndex,16),tokenId:token.id,symbol:token.symbol,contract:log.address,
+  from:'0x'+log.topics[1].slice(26),to:'0x'+log.topics[2].slice(26),value:BigInt(log.data).toString(),block,blockHash:log.blockHash,time,status:'pending',confirmations:0,invoiceId:null,note:''};
+ db.txs.unshift(tx);autoMatch(tx);audit('transfer.detected',tx.hash);return tx
+}
+async function refreshTx(tx){
+ const r=await rpc(tx.net,'eth_getTransactionReceipt',[tx.hash]),h=await head(tx.net);
+ if(!r){tx.status='reorged';tx.confirmations=0;tx.note='Transaction no longer on chain';return}
+ if(r.status!=='0x1'){tx.status='rejected';tx.note='Transaction execution failed';return}
+ tx.block=parseInt(r.blockNumber,16);tx.blockHash=r.blockHash;tx.confirmations=Math.max(0,h-tx.block+1);
+ const final=tx.confirmations>=db.settings.confirmations;
+ if(final&&tx.status!=='confirmed'){tx.status='confirmed';tx.confirmedAt=Date.now();audit('transfer.confirmed',tx.hash)}else if(!final)tx.status='pending'
+}
+function reconcile(){
+ for(const i of db.invoices){if(i.status==='cancelled')continue;
+  const got=paidUnits(i),need=BigInt(i.units),old=i.status;
+  i.status=got>need?'overpaid':got===need?'paid':got>0n?'underpaid':paidUnits(i,'pending')>0n?'pending':Date.now()>i.expiresAt?'expired':'awaiting';
+  if(old!==i.status){i.events.push({at:Date.now(),text:'Status: '+old+' → '+i.status});audit('invoice.status',i.ref+' '+i.status);
+   const who=i.ref+' ('+custOf(i.customerId).name+')';
+   if(i.status==='paid')notify('Payment confirmed',who,i.id);
+   if(i.status==='overpaid')notify('Overpayment',who+' paid more than required',i.id);
+   if(i.status==='underpaid'&&db.rules.underpaid)notify('Underpaid',who,i.id);
+   if(i.status==='expired')notify('Invoice expired',who,i.id)}
+  if(db.rules.reminder&&i.status==='awaiting'&&!i.reminded&&i.expiresAt-Date.now()<600000){i.reminded=true;notify('Expiring soon',i.ref+' expires within 10 minutes',i.id)}
+ }
+}
+async function scan(manual){
+ if(scanning||!db||!navigator.onLine){if(manual)toast(scanning?'A check is already running':'Offline: cannot verify');return}
+ scanning=true;const d=db,failed=[];
+ try{
+  const watch={};
+  for(const i of d.invoices){if(i.status==='cancelled'||Date.now()>i.expiresAt+GRACE)continue;
+   const k=i.tokenId+'|'+low(i.address);watch[k]=Math.min(watch[k]??Infinity,i.startBlock)}
+  for(const [k,start] of Object.entries(watch)){
+   const [tokenId,address]=k.split('|'),token=tokenOf(tokenId);if(!token)continue;
+   try{
+    const latest=await head(token.net);let from=Math.max(start+1,(d.cursors[k]??start)-20);
+    for(let n=0;n<40&&from<=latest;n++){const to=Math.min(from+1999,latest);
+     const logs=await rpc(token.net,'eth_getLogs',[{fromBlock:toHex(from),toBlock:toHex(to),address:token.address,topics:[TRANSFER,null,topicAddr(address)]}]);
+     if(d!==db)return;
+     for(const l of logs)if(!l.removed)await addTransfer(token.net,token,l);
+     d.cursors[k]=to;from=to+1}
+   }catch(e){failed.push(token.net);logError('monitor '+token.net,e.message)}
+  }
+  for(const tx of d.txs){ if(d!==db)return;
+   const recent=tx.status==='confirmed'&&Date.now()-tx.confirmedAt<9e5;
+   if(tx.status==='pending'||tx.status==='reorged'||recent)try{await refreshTx(tx)}catch(e){failed.push(tx.net);logError('verify',e.message)}}
+  if(d!==db)return;
+  reconcile();d.jobs.unshift({at:Date.now(),ok:!failed.length,text:`Scanned ${Object.keys(watch).length} address(es)`+(failed.length?', with errors':'')});d.jobs=d.jobs.slice(0,40);save();
+  if(manual)toast(failed.length?'Check incomplete: provider error (see Automations → Errors)':'Chain check complete')
+ }finally{scanning=false;refreshView()}
+}
+async function inspect(hash,net){
+ if(!/^0x[0-9a-fA-F]{64}$/.test(hash))throw new Error('A transaction hash is 0x followed by 64 characters');
+ const r=await rpc(net,'eth_getTransactionReceipt',[hash]);
+ const rec={id:uid(),at:Date.now(),hash,net,checks:[],result:'rejected',summary:''};
+ const add=(name,ok,detail)=>rec.checks.push({name,ok,detail});
+ if(!r){add('Transaction exists on '+NETS[net].name,false,'No receipt found. It may be pending, on another network, or fake.');rec.summary='Not found'}
+ else{
+  const h=await head(net),conf=Math.max(0,h-parseInt(r.blockNumber,16)+1),ok=r.status==='0x1';
+  add('Network',true,NETS[net].name+' (chain '+NETS[net].chainId+')');
+  add('Execution succeeded',ok,ok?'Status 1':'Transaction reverted');
+  const transfers=r.logs.filter(l=>l.topics[0]===TRANSFER&&l.topics.length===3);
+  const mine=[db.business.addresses[net],...db.business.pool,...db.invoices.filter(i=>i.net===net).map(i=>i.address)].filter(Boolean).map(low);
+  const toMe=transfers.filter(l=>mine.includes('0x'+l.topics[2].slice(26)));
+  add('Token transfer to your address',!!toMe.length,toMe.length?toMe.length+' transfer(s)':'No transfer to any of your addresses');
+  const good=toMe.filter(l=>db.tokens.some(t=>t.net===net&&low(t.address)===low(l.address)));
+  add('Approved token contract',!!good.length,good.length?'Contract matches registry':toMe.length?'WRONG TOKEN: '+toMe[0].address:'Nothing to check');
+  if(ok&&good.length){
+   const found=[];for(const l of good){const token=db.tokens.find(t=>t.net===net&&low(t.address)===low(l.address));found.push(await addTransfer(net,token,l))}
+   for(const tx of found)await refreshTx(tx);reconcile();
+   const tx=found[0],final=conf>=db.settings.confirmations;
+   add('Amount (token decimals)',true,found.map(t=>units(t.value,tokenOf(t.tokenId).decimals)+' '+t.symbol).join(', '));
+   add('Finality',final,conf+' of '+db.settings.confirmations+' confirmations');
+   const inv=invOf(tx.invoiceId);
+   add('Invoice assignment (no double use)',!!inv,inv?'Assigned only to '+inv.ref:tx.note||'Unassigned');
+   rec.txId=tx.id;rec.result=!final?'pending':!inv?'unmatched':paidUnits(inv)<BigInt(inv.units)?'underpaid':'verified';
+   rec.summary=inv?inv.ref+': '+inv.status:'Valid transfer, not assigned to an invoice'
+  }else rec.summary=ok?'No approved token payment to you':'Failed transaction'
+ }
+ db.checks.unshift(rec);audit('verification.check',hash+' '+rec.result);save();return rec
+}
+function eligible(tx){return db.invoices.filter(i=>i.status!=='cancelled'&&i.net===tx.net&&i.tokenId===tx.tokenId&&low(i.address)===low(tx.to)&&tx.block>i.startBlock)}
+function assign(txId,invId){const tx=db.txs.find(t=>t.id===txId),i=eligible(tx).find(x=>x.id===invId);
+ if(!tx||!i||tx.invoiceId)throw new Error('This transfer cannot be assigned');
+ tx.invoiceId=i.id;tx.note='Manually assigned by seller';i.events.push({at:Date.now(),text:'Transfer manually assigned'});audit('reconcile.manual',i.ref+' '+tx.hash);reconcile();save()}
+
+/* ============ AI COMMAND CENTRE (restricted tool router) ============ */
+const line=i=>{const t=tokenOf(i.tokenId);return `${i.ref} · ${custOf(i.customerId).name} · ${ngn(i.kobo)} · ${units(i.units,t.decimals)} ${t.symbol} · ${i.status}`};
+const findCust=n=>db.customers.filter(c=>low(c.name).includes(low(n.trim())));
+function summary(since){const c=db.txs.filter(t=>t.status==='confirmed'&&t.time>=since&&t.invoiceId);const by={};
+ for(const t of c)by[t.symbol]=(by[t.symbol]||0n)+BigInt(t.value);
+ return c.length?`${c.length} verified transfer(s): `+Object.entries(by).map(([s,v])=>units(v,6)+' '+s).join(', '):'No verified payments in this period.'}
+const startOfDay=()=>new Date().setHours(0,0,0,0);
+async function route(text){
+ const q=text.trim();let m;
+ const tool=n=>{db.actions.unshift({at:Date.now(),tool:n,input:q})};
+ if(db.pending){const p=db.pending;db.pending=null;
+  if(/^(yes|confirm|y)$/i.test(q)){tool('cancel_invoice');const i=invOf(p.id);cancelInvoice(i);return i.ref+' is cancelled.'}
+  return 'Cancellation aborted. Nothing changed.'}
+ if((m=q.match(/0x[0-9a-fA-F]{64}/))){tool('verify_transaction');
+  const nets=Object.keys(NETS);let rec;for(const n of nets){const r=await rpc(n,'eth_getTransactionReceipt',[m[0]]).catch(()=>null);if(r){rec=await inspect(m[0],n);break}}
+  rec=rec||await inspect(m[0],db.tokens[0].net);
+  return `Result: ${rec.result.toUpperCase()}. ${rec.summary}\n`+rec.checks.map(c=>(c.ok?'✓ ':'✗ ')+c.name+': '+c.detail).join('\n')}
+ if((m=q.match(/^cancel\s+(?:invoice\s+)?(inv-\d+)/i))){const i=invOf(m[1]);if(!i)return 'I cannot find '+m[1]+'.';db.pending={id:i.id,ref:i.ref};return 'Cancel '+line(i)+'?\nReply "yes" to confirm.'}
+ if((m=q.match(/^resend\s+(.+?)(?:'s|’s)?\s+invoice/i))||(m=q.match(/^resend\s+(inv-\d+)/i))){tool('resend_invoice');
+  const i=invOf(m[1])||db.invoices.find(x=>low(custOf(x.customerId).name)===low(m[1])&&['awaiting','underpaid'].includes(x.status));
+  if(!i)return 'No open invoice found for '+m[1]+'.';return 'Payment request:\n\n'+payText(i)+'\n\nOpen Invoices → '+i.ref+' to share it.'}
+ if((m=q.match(/^(?:create\s+)?(?:an?\s+)?invoice\s+(?:for\s+)?(.+?)\s+(?:for\s+)?((?:₦|ngn\s*)?[\d][\d,.]*[km]?)(?:\s+(usdt|usdc))?(?:\s+for\s+(.+))?$/i))){
+  tool('create_invoice');const sym=m[3]?.toUpperCase();const token=sym?db.tokens.find(t=>t.symbol===sym):db.tokens[0];
+  if(!token)return sym+' has no approved contract yet. Add one in Admin → Tokens.';
+  const i=await createInvoice({name:m[1],amount:m[2].replace(/^ngn\s*/i,''),tokenId:token.id,desc:m[4]||''});
+  return 'Invoice created. Your payment request is ready.\n\n'+payText(i)}
+ if((m=q.match(/^(?:has|did)\s+(.+?)\s+(?:paid|pay)\??$/i))){tool('check_payment_status');await scan();
+  const i=invOf(m[1])||db.invoices.find(x=>findCust(m[1]).some(c=>c.id===x.customerId)&&x.status!=='cancelled');
+  if(!i)return 'No invoice found for '+m[1]+'.';const t=tokenOf(i.tokenId);
+  const warn=db.jobs[0]?.ok===false?'\n⚠ The last chain check had provider errors, so this may be out of date.':'';
+  return (['paid','overpaid'].includes(i.status)?'Yes. Verified on-chain.':i.status==='pending'?'A transfer was detected but is not final yet.':i.status==='underpaid'?'Only partly.':'No matching confirmed transfer has been detected.')+
+   `\n${line(i)}\nConfirmed: ${units(paidUnits(i),t.decimals)} ${t.symbol}`+warn}
+ if(/unpaid|outstanding|pending invoices/i.test(q)){tool('list_invoices');const l=db.invoices.filter(i=>['awaiting','pending','underpaid'].includes(i.status));return l.length?l.map(line).join('\n'):'No outstanding invoices.'}
+ if(/today|how much/i.test(q)){tool('get_payment_summary');return 'Today: '+summary(startOfDay())}
+ if((m=q.match(/^(?:find|search)\s+(?:customer\s+)?(.+)/i))){tool('get_customer');const c=findCust(m[1]);return c.length?c.map(x=>`${x.name} ${x.contact} · ${db.invoices.filter(i=>i.customerId===x.id).length} invoice(s)`).join('\n'):'No customer matches.'}
+ if(/rate|quote/i.test(q)){tool('get_exchange_quote');const r=await getRate(/usdt/i.test(q)?'USDT':'USDC');return `1 ${/usdt/i.test(q)?'USDT':'USDC'} = ${ngn(r.kobo)} (${r.source}, ${dt(r.at)})`}
+ if((m=q.match(/inv-\d+/i))){tool('get_invoice');const i=invOf(m[0]);return i?line(i):'No such invoice.'}
+ if(/transactions|transfers/i.test(q)){tool('list_transactions');return db.txs.slice(0,10).map(t=>`${short(t.hash)} · ${units(t.value,6)} ${t.symbol} · ${t.status}`).join('\n')||'No transfers yet.'}
+ return 'I can do these:\n• Invoice Musa ₦50,000\n• Has Musa paid?\n• Show unpaid invoices\n• Verify transaction 0x…\n• Cancel invoice INV-001\n• Show today\'s payments\n• Find customer Musa\n• Resend Musa\'s invoice\n• USDC rate'
+}
+async function ask(text){db.chat.push({me:true,text});db.chat.push({me:false,text:'Working…',busy:true});render();const reply=db.chat.at(-1);
+ try{reply.text=await route(text)}catch(e){reply.text='Could not complete that: '+e.message}
+ delete reply.busy;db.chat=db.chat.slice(-100);db.actions=db.actions.slice(0,100);save();render();scrollTo(0,document.body.scrollHeight)}
+
+/* ============ VIEW HELPERS ============ */
+const badge=s=>`<span class="badge ${esc(s)}">${esc(s)}</span>`;
+const tabs=(base,list,cur)=>`<nav class="tabs">${list.map(([k,l])=>`<a href="#/${base}${k?'/'+k:''}" class="${cur===k?'on':''}">${l}</a>`).join('')}</nav>`;
+const empty=m=>`<div class="card mut">${m}</div>`;
+const stat=(l,v,c='')=>`<div class="card"><div class="mut">${l}</div><div class="big ${c}">${v}</div></div>`;
+const field=(l,name,attr='',val='')=>`<label>${l}<input name="${name}" value="${esc(val)}" ${attr}></label>`;
+const invCard=i=>{const t=tokenOf(i.tokenId);return `<a class="card item" href="#/invoices/${i.id}"><div class="row between"><b>${esc(custOf(i.customerId).name)}</b>${badge(i.status)}</div><div class="big">${ngn(i.kobo)}</div><div class="mut">${i.ref} · expects ${units(i.units,t.decimals)} ${t.symbol} · received ${units(paidUnits(i),t.decimals)}<br>${NETS[i.net].name} · ${dt(i.createdAt)}</div></a>`};
+const txCard=x=>`<a class="card item" href="#/transactions/${encodeURIComponent(x.id)}"><div class="row between"><b>${units(x.value,tokenOf(x.tokenId)?.decimals??6)} ${esc(x.symbol)}</b>${badge(x.status)}</div><div class="mono mut">${short(x.hash)}</div><div class="mut">${x.invoiceId?invOf(x.invoiceId).ref:'Unmatched'} · ${x.confirmations} conf · ${dt(x.time)}</div></a>`;
+const list=(arr,fn,msg,key='p')=>{const n=state.page[key]||20;return arr.length?arr.slice(0,n).map(fn).join('')+(arr.length>n?`<button data-act="more" data-k="${key}">Load more (${arr.length-n})</button>`:''):empty(msg)};
+const kv=rows=>rows.map(([k,v])=>`<div class="check"><span class="mut" style="min-width:110px">${k}</span><span style="min-width:0;word-break:break-word">${v}</span></div>`).join('');
+const state={page:{},search:''};
+function bars(values,labels){const max=Math.max(1,...values);return `<div class="bars">${values.map((v,i)=>`<div><span>${v?Math.round(v).toLocaleString():''}</span><i style="height:${v/max*90}px"></i>${labels[i]}</div>`).join('')}</div>`}
+function daily(fn){const v=[],l=[];for(let d=6;d>=0;d--){const s=new Date(startOfDay());s.setDate(s.getDate()-d);const e=new Date(s);e.setDate(e.getDate()+1);v.push(fn(+s,+e));l.push(s.toLocaleDateString('en',{weekday:'short'}))}return[v,l]}
+function metrics(){
+ const act=db.invoices.filter(i=>i.status!=='cancelled'),sum=a=>a.reduce((x,i)=>x+i.kobo,0);
+ const paid=act.filter(i=>['paid','overpaid'].includes(i.status)),open=act.filter(i=>['awaiting','pending','underpaid'].includes(i.status));
+ const times=db.txs.filter(t=>t.confirmedAt).map(t=>Math.max(0,t.confirmedAt-t.time));
+ return{act,paid,open,total:sum(act),paidK:sum(paid),openK:sum(open),rate:act.length?Math.round(paid.length/act.length*100):0,
+  n:s=>db.invoices.filter(i=>i.status===s).length,avg:times.length?Math.round(times.reduce((a,b)=>a+b,0)/times.length/1000)+'s':'—'}}
+
+/* ============ PAGES ============ */
+const pages={
+dashboard(){const m=metrics();const[a,l]=daily((s,e)=>db.invoices.filter(i=>i.createdAt>=s&&i.createdAt<e&&i.status!=='cancelled').reduce((x,i)=>x+i.kobo/100,0));
+ const[b]=daily((s,e)=>db.invoices.filter(i=>['paid','overpaid'].includes(i.status)&&i.createdAt>=s&&i.createdAt<e).reduce((x,i)=>x+i.kobo/100,0));
+ const setup=!Object.keys(db.business.addresses).length?`<div class="card"><h3>Finish setup</h3><p class="mut">Add your testnet receiving address before creating invoices.</p><a class="btn primary" href="#/settings">Add address</a></div>`:'';
+ return `<h1>Overview</h1><p class="mut">${esc(db.business.name||user.name)} · testnet</p>${setup}
+ <div class="row" style="margin:12px 0"><a class="btn primary" href="#/invoices/create">+ Invoice</a><a class="btn" href="#/assistant">Ask AI</a><a class="btn" href="#/verification/check">Verify</a><a class="btn" href="#/customers/create">+ Customer</a><button data-act="scan">↻ Check chain</button></div>
+ <div class="grid stats">${stat('Total invoiced',ngn(m.total))}${stat('Verified paid',ngn(m.paidK),'ok')}${stat('Outstanding',ngn(m.openK),'pending')}${stat('Expired',m.n('expired'),'bad')}${stat('Underpaid',m.n('underpaid'),'pending')}${stat('Overpaid',m.n('overpaid'),'overpaid')}${stat('Success rate',m.rate+'%')}${stat('Avg. confirmation',m.avg)}</div>
+ <h2>Invoiced, last 7 days (₦)</h2><div class="card">${bars(a,l)}</div><h2>Of which verified (₦)</h2><div class="card">${bars(b,l)}</div>
+ <h2>Recent activity</h2>${list(db.invoices.slice(0,6),invCard,'No invoices yet.')}`},
+
+assistant(sub){const t=tabs('assistant',[['','Chat'],['history','History'],['actions','Actions'],['pending','Pending'],['settings','Settings']],sub||'');
+ if(sub==='history')return `<h1>History</h1>${t}${list(db.chat.filter(c=>c.me).reverse(),c=>`<div class="card">${esc(c.text)}</div>`,'No messages yet.')}`;
+ if(sub==='actions')return `<h1>Executed tools</h1>${t}${list(db.actions,a=>`<div class="card"><b class="mono">${a.tool}()</b><div>${esc(a.input)}</div><div class="mut">${dt(a.at)}</div></div>`,'No tools run yet.')}`;
+ if(sub==='pending')return `<h1>Pending</h1>${t}${db.pending?`<div class="card">Cancel ${db.pending.ref}?<div class="row"><button data-act="say" data-v="yes">Confirm</button><button data-act="say" data-v="no">Abort</button></div></div>`:empty('Nothing awaits confirmation.')}`;
+ if(sub==='settings')return `<h1>Assistant</h1>${t}<div class="card"><p>This assistant maps your words to a fixed set of tools. It cannot sign transactions, invent rates or mark invoices paid. Cancellation requires confirmation.</p><br><button class="danger" data-act="clearChat">Clear conversation</button></div>`;
+ return `<h1>AI Assistant</h1>${t}<div class="chat">${db.chat.length?db.chat.map(c=>`<div class="msg ${c.me?'me':''}">${esc(c.text)}</div>`).join(''):'<div class="msg">Tell me what to do, e.g. “Invoice Musa ₦50,000”.</div>'}</div>
+ <div class="tabs">${['Show unpaid invoices',"Show today's payments",'USDC rate','Help'].map(s=>`<button data-act="say" data-v="${s}">${s}</button>`).join('')}</div>
+ <form data-form="chat" class="row between"><input name="q" placeholder="Type a command" autocomplete="off" required><button class="primary" style="margin:4px 0 12px">Send</button></form>`},
+
+invoices(sub,extra){
+ if(sub==='create')return pages.invoiceForm();
+ const filters=[['','All'],['create','+ New'],['pending','Awaiting'],['paid','Paid'],['expired','Expired'],['underpaid','Underpaid'],['overpaid','Overpaid']];
+ const map={pending:['awaiting','pending'],paid:['paid','overpaid'],expired:['expired'],underpaid:['underpaid'],overpaid:['overpaid']};
+ if(!sub||map[sub]){const q=low(state.search);const l=db.invoices.filter(i=>(!sub||map[sub].includes(i.status))&&low(i.ref+custOf(i.customerId).name+i.desc).includes(q));
+  return `<h1>Invoices</h1>${tabs('invoices',filters,sub||'')}<form data-form="search" class="row between"><input name="q" placeholder="Search name or reference" value="${esc(state.search)}"><button style="margin:4px 0 12px">Search</button></form>${list(l,invCard,'No invoices here.')}<button data-act="csv">Export CSV</button>`}
+ const i=invOf(sub);if(!i)return empty('Invoice not found.');const t=tokenOf(i.tokenId);
+ const sec=tabs('invoices/'+i.id,[['','Details'],['edit','Edit'],['activity','Activity']],extra||'');
+ if(extra==='activity')return `<h1>${i.ref}</h1>${sec}${i.events.slice().reverse().map(e=>`<div class="card">${esc(e.text)}<div class="mut">${dt(e.at)}</div></div>`).join('')}`;
+ if(extra==='edit')return `<h1>Edit ${i.ref}</h1>${sec}<p class="mut">Amount, quote, token and address are locked once issued. Cancel and create a new invoice to change them.</p><form class="card" data-form="editInvoice" data-id="${i.id}">${field('Description','desc','',i.desc)}${field('Payment instructions','note','',i.note)}<button class="primary">Save</button></form>`;
+ const c=custOf(i.customerId),need=BigInt(i.units)-paidUnits(i),msg=encodeURIComponent(payText(i));
+ const open=['awaiting','underpaid'].includes(i.status)&&Date.now()<i.expiresAt;
+ return `<h1>${i.ref} ${badge(i.status)}</h1>${sec}
+ <div class="card"><div class="mut">${esc(c.name)}</div><div class="big">${ngn(i.kobo)}</div><div class="big ok">${units(i.units,t.decimals)} ${t.symbol}</div>
+ ${open?`<div id="qr" data-qr="ethereum:${t.address}@${NETS[i.net].chainId}/transfer?address=${i.address}&uint256=${need}"></div><p class="mut" style="text-align:center">Payment-request QR (wallet support varies)</p>`:''}
+ ${kv([['Network',NETS[i.net].name],['Pay to',`<span class="mono">${esc(i.address)}</span>`],['Token contract',`<span class="mono">${t.address}</span>`],['Rate',ngn(i.rateKobo)+' · '+esc(i.rateSource)],['Expires',dt(i.expiresAt)],['Received',units(paidUnits(i),t.decimals)+' '+t.symbol],['Unconfirmed',units(paidUnits(i,'pending'),t.decimals)+' '+t.symbol],['Matching',i.dedicated?'Dedicated address':'Shared address, unique exact amount'],['Description',esc(i.desc||'—')],['Instructions',esc(i.note||'—')]])}
+ <div class="row" style="margin-top:12px"><button data-act="copy" data-v="${esc(payText(i))}">Copy request</button><button data-act="copy" data-v="${esc(i.address)}">Copy address</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${msg}">WhatsApp</a><a class="btn" href="mailto:${esc(c.contact.includes('@')?c.contact:'')}?subject=${i.ref}&body=${msg}">Email</a><button data-act="scan">Check payment</button>${['awaiting','expired'].includes(i.status)?`<button class="danger" data-act="cancel" data-id="${i.id}">Cancel</button>`:''}</div></div>
+ ${aomiCard(i,t)}
+ <h2>Transfers</h2>${list(db.txs.filter(x=>x.invoiceId===i.id),txCard,'No transfers detected yet.')}`},
+
+invoiceForm(){return `<h1>Create invoice</h1>${tabs('invoices',[['','All'],['create','+ New']],'create')}
+ <form class="card" data-form="invoice">${field('Customer name','name','required list="cl"')}<datalist id="cl">${db.customers.map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>
+ ${field('Email or phone (optional)','contact')}${field('Description','desc')}${field('Amount (₦)','amount','required inputmode="decimal" placeholder="50,000"')}
+ <label>Token and network<select name="tokenId">${db.tokens.map(t=>`<option value="${t.id}" ${t.net==='eth'&&t.symbol==='USDC'?'selected':''}>${t.symbol} on ${NETS[t.net].name}</option>`).join('')}</select></label>
+ <label>Quote expires in<select name="expiry">${[15,30,60,180,1440].map(m=>`<option value="${m}" ${m===db.business.expiry?'selected':''}>${m<60?m+' minutes':m/60+' hour(s)'}</option>`).join('')}</select></label>
+ ${field('Payment instructions','note')}<div id="preview" class="mut" style="margin-bottom:10px">Exchange source: ${db.settings.manualRate?'your manual rate':'CoinGecko live'}</div>
+ <div class="row"><button type="button" data-act="quote">Preview quote</button><button class="primary">Create invoice</button></div></form>`},
+
+transactions(sub){const t=tabs('transactions',[['','All'],['confirmed','Confirmed'],['pending','Pending'],['rejected','Rejected'],['unmatched','Unmatched']],sub||'');
+ if(!sub||['confirmed','pending','rejected','unmatched'].includes(sub)){const l=db.txs.filter(x=>!sub||(sub==='unmatched'?!x.invoiceId:sub==='rejected'?['rejected','reorged'].includes(x.status):x.status===sub));
+  return `<h1>Transaction ledger</h1>${t}${list(l,txCard,'No transfers here.')}`}
+ const x=db.txs.find(y=>y.id===decodeURIComponent(sub));if(!x)return empty('Transaction not found.');
+ const el=x.invoiceId?[]:eligible(x);
+ return `<h1>Transfer ${badge(x.status)}</h1>${t}<div class="card">${kv([['Hash',`<a class="mono" target="_blank" rel="noopener" href="${NETS[x.net].explorer}/tx/${x.hash}">${x.hash}</a>`],['Network',NETS[x.net].name],['Token',x.symbol],['Contract',`<span class="mono">${esc(x.contract)}</span>`],['Sender',`<span class="mono">${esc(x.from)}</span>`],['Recipient',`<span class="mono">${esc(x.to)}</span>`],['Raw amount',x.value],['Amount',units(x.value,tokenOf(x.tokenId)?.decimals??6)],['Block',x.block+' (log '+x.logIndex+')'],['Confirmations',x.confirmations],['Time',dt(x.time)],['Invoice',x.invoiceId?`<a href="#/invoices/${x.invoiceId}">${invOf(x.invoiceId).ref}</a>`:'Unmatched'],['Note',esc(x.note||'—')]])}</div>
+ ${el.length?`<form class="card" data-form="assign" data-id="${esc(x.id)}"><h3>Assign to an invoice</h3><select name="inv">${el.map(i=>`<option value="${i.id}">${esc(line(i))}</option>`).join('')}</select><button class="primary">Assign</button></form>`:''}`},
+
+verification(sub){const t=tabs('verification',[['','Overview'],['check','Check'],['history','History'],['pending','Pending'],['failed','Failed']],sub||'');
+ const card=r=>`<a class="card item" href="#/verification/${r.id}"><div class="row between"><span class="mono">${short(r.hash)}</span>${badge(r.result)}</div><div class="mut">${esc(r.summary)} · ${dt(r.at)}</div></a>`;
+ if(sub==='check')return `<h1>Check a transaction</h1>${t}<form class="card" data-form="verify">${field('Transaction hash','hash','required placeholder="0x…"')}<label>Network<select name="net">${Object.entries(NETS).map(([k,n])=>`<option value="${k}">${n.name}</option>`).join('')}</select></label><button class="primary">Verify on-chain</button></form>`;
+ if(sub==='history')return `<h1>Checks</h1>${t}${list(db.checks,card,'No checks yet.')}`;
+ if(sub==='failed')return `<h1>Failed</h1>${t}${list(db.checks.filter(r=>r.result==='rejected'),card,'No failed checks.')}`;
+ if(sub==='pending')return `<h1>Unconfirmed</h1>${t}${list(db.txs.filter(x=>x.status==='pending'),txCard,'Nothing is waiting for finality.')}`;
+ if(sub){const r=db.checks.find(c=>c.id===sub);if(!r)return empty('Record not found.');
+  return `<h1>Evidence ${badge(r.result)}</h1>${t}<div class="card"><div class="mono">${r.hash}</div><div class="mut">${NETS[r.net].name} · ${dt(r.at)}</div>${r.checks.map(c=>`<div class="check"><b class="${c.ok?'ok':'bad'}">${c.ok?'✓':'✗'}</b><span style="min-width:0;word-break:break-word"><b>${esc(c.name)}</b><br><span class="mut">${esc(c.detail)}</span></span></div>`).join('')}<p style="margin-top:10px">${esc(r.summary)}</p></div>${r.txId?`<a class="btn" href="#/transactions/${encodeURIComponent(r.txId)}">Open transfer</a>`:''}`}
+ return `<h1>Verification centre</h1>${t}<div class="grid">${stat('Confirmed',db.txs.filter(x=>x.status==='confirmed').length,'ok')}${stat('Pending',db.txs.filter(x=>x.status==='pending').length,'pending')}${stat('Unmatched',db.txs.filter(x=>!x.invoiceId).length,'pending')}${stat('Failed checks',db.checks.filter(c=>c.result==='rejected').length,'bad')}</div><p class="card" style="margin-top:12px"><b>A screenshot is never proof of payment.</b><br>Only data read from the blockchain changes an invoice's status.</p>`},
+
+customers(sub,extra){
+ if(sub==='create')return `<h1>New customer</h1><form class="card" data-form="customer">${field('Name','name','required')}${field('Email or phone (optional)','contact')}<button class="primary">Save</button></form>`;
+ if(!sub)return `<h1>Customers</h1><a class="btn primary" href="#/customers/create">+ New</a><p></p><br>${list(db.customers,c=>`<a class="card item" href="#/customers/${c.id}"><b>${esc(c.name)}</b><div class="mut">${esc(c.contact||'No contact')} · ${db.invoices.filter(i=>i.customerId===c.id).length} invoice(s)</div></a>`,'No customers yet.')}`;
+ const c=db.customers.find(x=>x.id===sub);if(!c)return empty('Customer not found.');
+ const inv=db.invoices.filter(i=>i.customerId===c.id),act=inv.filter(i=>i.status!=='cancelled'),ids=inv.map(i=>i.id),tx=db.txs.filter(x=>ids.includes(x.invoiceId));
+ const body=extra==='invoices'?list(inv,invCard,'No invoices.'):extra==='payments'?list(tx,txCard,'No payments.'):extra==='activity'?list(inv.flatMap(i=>i.events.map(e=>({...e,ref:i.ref}))).sort((a,b)=>b.at-a.at),e=>`<div class="card">${e.ref}: ${esc(e.text)}<div class="mut">${dt(e.at)}</div></div>`,'No activity.'):
+  `<div class="grid">${stat('Invoices',inv.length)}${stat('Invoiced',ngn(act.reduce((a,i)=>a+i.kobo,0)))}${stat('Verified paid',ngn(act.filter(i=>['paid','overpaid'].includes(i.status)).reduce((a,i)=>a+i.kobo,0)),'ok')}${stat('Outstanding',ngn(act.filter(i=>['awaiting','pending','underpaid'].includes(i.status)).reduce((a,i)=>a+i.kobo,0)),'pending')}</div><h2>Recent transfers</h2>${list(tx.slice(0,5),txCard,'None yet.')}`;
+ return `<h1>${esc(c.name)}</h1><p class="mut">${esc(c.contact||'No contact')}</p>${tabs('customers/'+c.id,[['','Profile'],['invoices','Invoices'],['payments','Payments'],['activity','Activity']],extra||'')}${body}`},
+
+analytics(sub='overview'){const t=tabs('analytics',['overview','revenue','invoices','payments','customers','verification'].map(k=>[k,k[0].toUpperCase()+k.slice(1)]),sub);const m=metrics();let body;
+ if(sub==='revenue'){const[v,l]=daily((s,e)=>db.txs.filter(x=>x.status==='confirmed'&&x.invoiceId&&x.time>=s&&x.time<e).reduce((a,x)=>a+Number(units(x.value,tokenOf(x.tokenId).decimals)),0));body=`<div class="card"><h3>Confirmed stablecoins, 7 days</h3>${bars(v,l)}</div><div class="grid">${stat('Invoiced',ngn(m.total))}${stat('Confirmed (invoice value)',ngn(m.paidK),'ok')}</div>`}
+ else if(sub==='invoices'){const s=['awaiting','pending','paid','underpaid','overpaid','expired','cancelled'];body=`<div class="card">${bars(s.map(m.n),s.map(x=>x.slice(0,5)))}</div>`}
+ else if(sub==='payments')body=`<div class="grid">${stat('Detected',db.txs.length)}${stat('Confirmed',db.txs.filter(x=>x.status==='confirmed').length,'ok')}${stat('Unmatched',db.txs.filter(x=>!x.invoiceId).length,'pending')}${stat('Avg. confirmation',m.avg)}</div>`;
+ else if(sub==='customers')body=list(db.customers.map(c=>({c,k:db.invoices.filter(i=>i.customerId===c.id&&['paid','overpaid'].includes(i.status)).reduce((a,i)=>a+i.kobo,0)})).sort((a,b)=>b.k-a.k),x=>`<div class="card row between"><b>${esc(x.c.name)}</b><span>${ngn(x.k)}</span></div>`,'No customers yet.');
+ else if(sub==='verification')body=`<div class="grid">${['verified','pending','underpaid','unmatched','rejected'].map(r=>stat(r,db.checks.filter(c=>c.result===r).length,r)).join('')}</div>`;
+ else body=`<div class="grid">${stat('Invoice volume',ngn(m.total))}${stat('Payment rate',m.rate+'%')}${stat('Outstanding',ngn(m.openK),'pending')}${stat('Underpayment rate',(m.act.length?Math.round(m.n('underpaid')/m.act.length*100):0)+'%')}</div>`;
+ return `<h1>Analytics</h1>${t}${body}`},
+
+automations(sub){const t=tabs('automations',[['','Workflow'],['rules','Rules'],['logs','Logs'],['notifications','Notifications'],['errors','Errors']],sub||'');let body;
+ if(sub==='rules')body=`<div class="card">${[['monitor','Check the chain every 20 seconds'],['reminder','Warn me 10 minutes before expiry'],['underpaid','Alert on underpayment'],['unmatched','Alert on unmatched transfer']].map(([k,l])=>`<label style="display:block;padding:8px 0"><input type="checkbox" data-rule="${k}" ${db.rules[k]?'checked':''}>${l}</label>`).join('')}</div>`;
+ else if(sub==='logs')body=list(db.jobs,j=>`<div class="card"><span class="${j.ok?'ok':'bad'}">${j.ok?'✓':'✗'}</span> ${esc(j.text)}<div class="mut">${dt(j.at)}</div></div>`,'No runs yet.');
+ else if(sub==='errors')body=list(db.errors,j=>`<div class="card"><b class="bad">${esc(j.job)}</b><div>${esc(j.msg)}</div><div class="mut">${dt(j.at)}</div></div>`,'No errors.');
+ else if(sub==='notifications'){db.notes.forEach(n=>n.read=true);save();body=list(db.notes,n=>`<a class="card item" href="#/${n.invoiceId?'invoices/'+n.invoiceId:'transactions/unmatched'}"><b>${esc(n.title)}</b><div>${esc(n.body)}</div><div class="mut">${dt(n.at)}</div></a>`,'No notifications.')}
+ else body=['Transfer detected on-chain','Token, network, recipient and amount checked','Finality threshold reached','Verified transfer linked to invoice','Dashboard updated','Seller notified'].map((s,i)=>`<div class="card"><b class="ok">${i+1}</b> &nbsp;${s}</div>`).join('')+`<p class="mut">Automations run while this page is open. Closing it pauses monitoring; reopening it catches up.</p>`;
+ return `<h1>Automations</h1>${t}${body}`},
+
+integrations(){return `<h1>Integrations</h1><p class="mut">Live connections used by this app</p><br>
+ ${Object.entries(NETS).map(([k,n])=>`<div class="card"><div class="row between"><b>${n.name} RPC</b><span id="h-${k}" class="badge">not tested</span></div><div class="mono mut">${n.rpcs.join('<br>')}</div></div>`).join('')}
+ <div class="card"><b>Exchange rates</b><div class="mut">CoinGecko public API, or your manual rate</div></div><div class="card"><b>Messaging</b><div class="mut">WhatsApp and email open on your device. Optional webhook receives alerts.</div></div><button class="primary" data-act="health">Test connections</button>`},
+
+settings(){const s=db.settings,b=db.business;return `<h1>Settings</h1>
+ <form class="card" data-form="business"><h3>Business</h3>${field('Business name','name','',b.name)}
+ ${Object.entries(NETS).map(([k,n])=>field(n.name+' receiving address','a_'+k,'placeholder="0x…" spellcheck="false"',b.addresses[k]||'')).join('')}
+ <label>One-time address pool (optional, one per line; each gets one invoice)<textarea name="pool" rows="3" class="mono">${esc(b.pool.join('\n'))}</textarea></label>
+ <p class="mut">Public addresses only. Never enter a private key or seed phrase.</p><br><button class="primary">Save business</button></form>
+ <form class="card" data-form="prefs"><h3>Verification and rates</h3>${field('Confirmations required','confirmations','type="number" min="1" max="500" required',s.confirmations)}${field('Manual rate, ₦ per token (blank = live)','manualRate','inputmode="decimal"',s.manualRate)}${field('Default expiry (minutes)','expiry','type="number" min="5" required',b.expiry)}${field('Notification webhook URL (optional, https)','webhook','type="url"',s.webhook)}<button class="primary">Save preferences</button></form>
+ <div class="card"><h3>Notifications</h3><button data-act="browserNotify">Enable phone notifications</button></div>
+ <div class="card"><h3>Data</h3><div class="row"><button data-act="backup">Download backup</button><label class="btn">Restore<input type="file" accept=".json" id="restore" hidden></label><button data-act="theme">Light / dark</button></div></div>`},
+
+admin(sub='overview'){const t=tabs('admin',['overview','users','businesses','transactions','verifications','networks','tokens','integrations','system-health','audit-logs'].map(k=>[k,k.replace('-',' ')]),sub);let body;
+ if(sub==='users')body=store.get('npa:users',[]).map(u=>`<div class="card"><b>${esc(u.name)}</b><div class="mut">${esc(u.email)} · joined ${dt(u.at)}</div></div>`).join('');
+ else if(sub==='businesses')body=`<div class="card">${kv([['Name',esc(db.business.name||'—')],['Invoices',db.invoices.length],['Customers',db.customers.length]])}</div>`;
+ else if(sub==='transactions')body=list(db.txs,txCard,'None.');
+ else if(sub==='verifications')body=list(db.checks,r=>`<a class="card item" href="#/verification/${r.id}">${short(r.hash)} ${badge(r.result)}</a>`,'None.');
+ else if(sub==='networks')body=Object.values(NETS).map(n=>`<div class="card">${kv([['Network',n.name],['Chain ID',n.chainId],['Explorer',n.explorer],['RPC',n.rpcs.join('<br>')]])}</div>`).join('')+'<p class="mut">Only testnets are enabled. Real-money use needs legal and security review first.</p>';
+ else if(sub==='tokens')body=db.tokens.map(x=>`<div class="card"><b>${x.symbol} · ${NETS[x.net].name}</b><div class="mono">${x.address}</div><div class="mut">${x.decimals} decimals</div></div>`).join('')+
+  `<form class="card" data-form="token"><h3>Add a test token (e.g. mock USDT)</h3><label>Symbol<select name="symbol"><option>USDT</option><option>USDC</option></select></label><label>Network<select name="net">${Object.entries(NETS).map(([k,n])=>`<option value="${k}">${n.name}</option>`).join('')}</select></label>${field('Contract address','address','required')}<p class="mut">Check the contract against an authoritative source. Decimals are read from the chain.</p><br><button class="primary">Add token</button></form>`;
+ else if(sub==='integrations'||sub==='system-health')return `<h1>Admin</h1>${t}${pages.integrations()}<p class="mut">Recent errors: ${db.errors.length}</p>`;
+ else if(sub==='audit-logs')body=`<button data-act="auditCheck">Verify log integrity</button><br><br>`+list(db.audit.slice().reverse(),a=>`<div class="card"><b class="mono">${esc(a.action)}</b><div class="mono">${esc(a.detail)}</div><div class="mut">${dt(a.at)} · ${a.hash.slice(0,12)}</div></div>`,'Empty.');
+ else body=`<div class="grid">${stat('Invoices',db.invoices.length)}${stat('Transfers',db.txs.length)}${stat('Checks',db.checks.length)}${stat('Errors',db.errors.length,'bad')}</div><p class="mut" style="margin-top:10px">This admin view covers data on this device only. A shared platform admin needs a server.</p>`;
+ return `<h1>Admin</h1>${t}${body}`},
+
+more(){return `<h1>More</h1><div class="card menu">${NAV.slice(3).map(([k,i,l])=>`<a href="#/${k}">${i} ${l}</a>`).join('')}</div>`}
+};
+const NAV=[['dashboard','◫','Overview'],['assistant','✦','AI Assistant'],['invoices','▤','Invoices'],['transactions','⇄','Transactions'],['customers','◉','Customers'],['verification','✓','Verification'],['analytics','▥','Analytics'],['automations','⚙','Automations'],['integrations','⌁','Integrations'],['settings','☰','Settings'],['admin','★','Admin']];
+
+/* ============ ROUTER ============ */
+const path=()=>location.hash.replace(/^#\/?/,'').split('/').filter(Boolean);
+const go=h=>{if(location.hash==='#/'+h)render();else location.hash='#/'+h};
+function render(){
+ const [p='dashboard',sub,extra]=path();
+ if(!user)return;
+ if(p==='auth')return go('dashboard');
+ const page=pages[p]?p:'dashboard',unread=db.notes.filter(n=>!n.read).length;
+ const on=k=>k===page?'on':'';
+ $('#app').innerHTML=`<aside class="side"><div class="brand" style="padding:0 12px 14px">Naira<b>Pay</b></div>${NAV.map(([k,i,l])=>`<a class="${on(k)}" href="#/${k}">${i} ${l}</a>`).join('')}</aside>
+ <div class="shell"><header><a class="brand" href="#/dashboard" style="color:var(--text)">Naira<b>Pay</b> Agent</a><a class="btn" href="#/automations/notifications" aria-label="Notifications">🔔 ${unread||''}</a></header><main>${pages[page](sub,extra)}</main></div>
+ <nav class="bottom">${[['dashboard','◫','Home'],['invoices','▤','Invoices'],['assistant','✦','AI'],['verification','✓','Verify'],['more','⋯','More']].map(([k,i,l])=>`<a class="${on(k)}" href="#/${k}"><span>${i}</span>${l}</a>`).join('')}</nav>`;
+ const q=$('#qr');if(q&&window.QRCode)new QRCode(q,{text:q.dataset.qr,width:180,height:180});else if(q)q.remove();
+}
+/* background refresh never wipes a form the user is filling */
+function refreshView(){const f=$('main form:not([data-form=search])');if(user&&(!f||path()[0]==='assistant'&&!f.q?.value))render()}
+
+/* ============ LOCAL PROFILE (no login: data lives only in this browser) ============ */
+function openProfile(){
+ let all=store.get('npa:users',[]);const last=store.get('npa:session')?.id;
+ const size=u=>{const d=store.get('npa:data:'+u.id,{});return ['invoices','customers','txs','checks'].reduce((n,k)=>n+(d[k]?.length||0),0)};
+ let u=all.find(x=>x.id===last)||[...all].sort((a,b)=>size(b)-size(a)||b.at-a.at)[0];
+ if(!u){u={id:uid(),name:'My business',email:'',at:Date.now()};store.set('npa:users',[u])}
+ store.set('npa:session',{id:u.id});user=u;db=Object.assign(blank(),store.get('npa:data:'+u.id,{}));db.chat=db.chat.filter(c=>!c.busy)}
+/* ============ FORMS ============ */
+const forms={
+ async invoice(d){const i=await createInvoice(d);toast(i.ref+' created');go('invoices/'+i.id)},
+ editInvoice(d,f){const i=invOf(f.dataset.id);i.desc=d.desc;i.note=d.note;i.events.push({at:Date.now(),text:'Description updated'});audit('invoice.edit',i.ref);save();go('invoices/'+i.id)},
+ customer(d){const c=upsertCustomer(d.name,d.contact);save();go('customers/'+c.id)},
+ async verify(d){const r=await inspect(d.hash.trim(),d.net);go('verification/'+r.id)},
+ async chat(d,f){f.reset();await ask(d.q)},
+ search(d){state.search=d.q;render()},
+ assign(d,f){if(confirm('Assign this transfer to the selected invoice? This is recorded in the audit log.')){assign(f.dataset.id,d.inv);render()}},
+ business(d){const addresses={};for(const k in NETS){const a=d['a_'+k].trim();if(a){if(!isAddr(a))throw new Error(NETS[k].name+': that is not a valid address');addresses[k]=a}}
+  const pool=[...new Set(d.pool.split(/\s+/).filter(Boolean))];if(!pool.every(isAddr))throw new Error('The pool contains an invalid address');
+  const changed=JSON.stringify(addresses)!==JSON.stringify(db.business.addresses)||pool.join()!==db.business.pool.join();
+  if(changed&&Object.keys(db.business.addresses).length&&!confirm('Change receiving addresses? New invoices will use them.'))return;
+  Object.assign(db.business,{name:d.name.trim(),addresses,pool});audit('business.update',JSON.stringify(addresses));save();toast('Saved')},
+ prefs(d){if(d.manualRate&&!parseKobo(d.manualRate))throw new Error('Manual rate is not a valid amount');
+  if(d.webhook&&!d.webhook.startsWith('https://'))throw new Error('Webhook must use https');
+  Object.assign(db.settings,{confirmations:Math.max(1,Math.floor(+d.confirmations)),manualRate:d.manualRate.trim(),webhook:d.webhook.trim()});db.business.expiry=+d.expiry;audit('settings.update','preferences');save();toast('Saved')},
+ async token(d){const a=d.address.trim();if(!isAddr(a))throw new Error('Invalid contract address');
+  if(db.tokens.some(t=>t.net===d.net&&low(t.address)===low(a)))throw new Error('Token already added');
+  const r=await rpc(d.net,'eth_call',[{to:a,data:'0x313ce567'},'latest']);if(!r||r==='0x')throw new Error('No token contract at that address');
+  const decimals=parseInt(r,16);if(decimals>36)throw new Error('Unsupported decimals');
+  db.tokens.push({id:uid(),net:d.net,symbol:d.symbol,address:a,decimals});audit('token.add',a);save();render()},
+};
+document.addEventListener('submit',async e=>{const f=e.target.closest('[data-form]');if(!f)return;e.preventDefault();
+ const btn=f.querySelector('button:not([type=button])');if(btn?.disabled)return;if(btn)btn.disabled=true;
+ try{await forms[f.dataset.form](Object.fromEntries(new FormData(f)),f)}catch(err){toast(err.message)}finally{if(btn)btn.disabled=false}});
+
+/* ============ AOMI ============ */
+/* The NairaPay package on Aomi only reads Ethereum Sepolia. */
+function aomiCard(i,t){if(i.net!=='eth'||t.symbol!=='USDC')return '<div class="card"><h3>Check with Aomi</h3><p class="mut">Aomi checks USDC on Ethereum Sepolia. Create an invoice on that network to use it.</p></div>';
+ const x=db.txs.find(y=>y.invoiceId===i.id);
+ return `<div class="card"><h3>Check with Aomi</h3><p class="mut">Paste the buyer's transaction hash, then tap the button. The check message is copied. In Aomi, sign in, open the Library, turn on NairaPay, start a new chat and paste.</p><label>Transaction hash<input id="aomiHash" placeholder="0x…" autocomplete="off" value="${esc(x?x.hash:'')}"></label><button class="primary" data-act="aomi" data-id="${i.id}">Copy message and open Aomi</button></div>`}
+/* ============ ACTIONS ============ */
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const actions={
+ scan:()=>scan(true),
+ aomi(el){const i=invOf(el.dataset.id),t=tokenOf(i.tokenId),hash=$('#aomiHash').value.trim();
+  if(!/^0x[0-9a-fA-F]{64}$/.test(hash))return toast('Paste a transaction hash: 0x followed by 64 characters');
+  const msg=`Using NairaPay, check this payment. Hash: ${hash}, my wallet: ${i.address}, due: ${units(i.units,t.decimals)} USDC`;
+  const fail=()=>prompt('Copy this, then paste it into Aomi:',msg);
+  if(navigator.clipboard)navigator.clipboard.writeText(msg).then(()=>toast('Message copied. Paste it into Aomi.'),fail);else fail();
+  window.open('https://aomi.chat','_blank','noopener')},
+ say:el=>{if(path()[1])location.hash='#/assistant';ask(el.dataset.v)},
+ more:el=>{state.page[el.dataset.k]=(state.page[el.dataset.k]||20)+20;render()},
+ clearChat(){db.chat=[];db.pending=null;save();render()},
+ async copy(el){try{await navigator.clipboard.writeText(el.dataset.v);toast('Copied')}catch(e){prompt('Copy this:',el.dataset.v)}},
+ cancel(el){const i=invOf(el.dataset.id);if(confirm('Cancel '+i.ref+'?')){cancelInvoice(i);render()}},
+ async quote(){const f=$('[data-form=invoice]'),k=parseKobo(f.amount.value),t=tokenOf(f.tokenId.value);if(!k)return toast('Enter an amount first');
+  const r=await getRate(t.symbol);$('#preview').innerHTML=`<b>${ngn(k)} ≈ ${(k/r.kobo).toFixed(4)} ${t.symbol}</b><br>1 ${t.symbol} = ${ngn(r.kobo)} · ${esc(r.source)}. The rate locks when the invoice is created.`},
+ async health(){for(const k in NETS){const el=$('#h-'+k);if(!el)continue;el.textContent='testing';try{const h=await head(k);el.textContent='block '+h;el.className='badge ok'}catch(e){el.textContent='unavailable';el.className='badge bad'}}},
+ async auditCheck(){toast(await auditValid()?'Audit chain is intact':'Audit log has been altered')},
+ csv(){const q=v=>{v=String(v);if(/^[=+\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  download('invoices.csv',[['Reference','Customer','NGN','Token','Expected','Received','Network','Status','Created'],...db.invoices.map(i=>{const t=tokenOf(i.tokenId);return[i.ref,custOf(i.customerId).name,i.kobo/100,t.symbol,units(i.units,t.decimals),units(paidUnits(i),t.decimals),NETS[i.net].name,i.status,new Date(i.createdAt).toISOString()]})].map(r=>r.map(q).join(',')).join('\n'),'text/csv')},
+ backup(){download('nairapay-backup.json',JSON.stringify(db),'application/json')},
+ theme(){const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;store.set('npa:theme',t)},
+ async browserNotify(){if(!window.Notification)return toast('Not supported in this browser');const p=await Notification.requestPermission();db.settings.browserNotify=p==='granted';save();toast(p==='granted'?'Notifications on':'Permission not granted')}
+};
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-act]');if(!el)return;try{await actions[el.dataset.act](el)}catch(err){toast(err.message)}});
+document.addEventListener('change',e=>{const k=e.target.dataset.rule;if(k){db.rules[k]=e.target.checked;save()}
+ if(e.target.id==='restore'&&e.target.files[0]){e.target.files[0].text().then(t=>{const d=JSON.parse(t);
+   const ok=d&&['customers','invoices','txs','tokens','audit'].every(k=>Array.isArray(d[k]))&&d.invoices.every(i=>/^\d+$/.test(i.units)&&/^[\w-]+$/.test(i.id+i.ref))&&d.txs.every(x=>/^0x[0-9a-f]{64}$/i.test(x.hash)&&NETS[x.net]);
+   if(!ok)throw new Error('bad');if(!confirm('Replace your current data with this backup? Only restore files you created.'))return;
+   db=Object.assign(blank(),d);save();render();toast('Restored')}).catch(()=>toast('Invalid backup file'))}});
+
+/* ============ BOOT ============ */
+const net=()=>{$('#offline').style.display=navigator.onLine?'none':'block';if(navigator.onLine)scan()};
+addEventListener('online',net);addEventListener('offline',net);
+addEventListener('hashchange',()=>{state.page={};render();scrollTo(0,0)});
+(function boot(){
+ document.documentElement.dataset.theme=store.get('npa:theme','dark');
+ if(!window.crypto?.subtle){$('#app').innerHTML='<div class="auth card">This browser context blocks secure cryptography. Open the file in Chrome, or host it over https.</div>';return}
+ openProfile();
+ render();net();
+ setInterval(()=>{if(!user)return;if(db.rules.monitor)scan();else{reconcile();save()}},20000);
+})();
+</script>
+</body>
+</html>
